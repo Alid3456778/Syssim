@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SysSim - System Design Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="6" r="3"/><circle cx="6" cy="21" r="3"/><circle cx="22" cy="21" r="3"/><path d="M14 9v4M12 14l-4 5M16 14l4 5"/></svg>
+      <span>SysSim</span>
+    </div>
+    <button class="btn only-m" id="btnPalette">Components</button>
+    <input id="projName" class="pname" value="Untitled design" aria-label="Design name" spellcheck="false">
+    <span class="costchip" id="costChip" title="Estimated monthly cloud cost of this design">$0/mo</span>
+    <div class="sp"></div>
+    <button class="btn" id="btnChal">Challenges</button>
+    <button class="btn" id="btnEst">Estimator</button>
+    <div class="menu">
+      <button class="btn" id="btnTpl" aria-haspopup="true">Templates</button>
+      <div class="drop" id="tplMenu" hidden></div>
+    </div>
+    <button class="btn" id="btnClear">Clear</button>
+    <button class="btn" id="btnExport">Export</button>
+    <button class="btn" id="btnImport">Import</button>
+    <input type="file" id="fileIn" accept="application/json,.json" hidden>
+    <label class="spd">Speed
+      <select id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option><option value="10">10x</option></select>
+    </label>
+    <button class="btn run" id="btnRun"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span id="runTxt">Run simulation</span></button>
+    <button class="btn only-m" id="btnProps">Details</button>
+  </header>
+
+  <div class="mid">
+    <aside class="palette" id="palette" aria-label="Component palette">
+      <input class="search" id="search" placeholder="Search components..." aria-label="Search components">
+      <div id="palList"></div>
+      <p class="hint-s">Drag a component onto the canvas, or tap it to add.</p>
+    </aside>
+
+    <main class="viewport" id="viewport">
+      <div class="world" id="world">
+        <svg class="layer" id="svg" width="1" height="1">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1l9 4-9 4z" fill="context-stroke"/></marker>
+          </defs>
+          <g id="edges"></g>
+          <path id="tmpLink" class="tmp" d="" hidden></path>
+          <g id="pk"></g>
+        </svg>
+        <div id="nodes"></div>
+      </div>
+
+      <div class="tools" role="toolbar" aria-label="Canvas tools">
+        <button class="tb on" data-tool="select">Select</button>
+        <button class="tb" data-tool="connect" title="Click a source, then a target">Connect</button>
+        <button class="tb" id="tbDel">Delete</button>
+        <button class="tb" id="tbFit">Fit view</button>
+        <button class="tb" id="tbZoomOut" aria-label="Zoom out">-</button>
+        <button class="tb" id="tbZoomIn" aria-label="Zoom in">+</button>
+      </div>
+      <div class="legend"><span><i class="d ok"></i>Healthy</span><span><i class="d warn"></i>Degraded</span><span><i class="d bad"></i>Failing</span><span><i class="d down"></i>Down</span></div>
+      <div class="hint" id="hint">
+        <b>How it works</b>
+        <span>Drag components from the left. Drag from a node's right dot to another node to connect them. Press Run, then raise users or launch an attack.</span>
+        <button class="x" id="hintX" aria-label="Dismiss">Got it</button>
+      </div>
+      <div class="card" id="chal" hidden></div>
+      <div class="card why" id="why" hidden></div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </main>
+
+    <aside class="props" id="props" aria-label="Properties"></aside>
+  </div>
+
+  <footer class="bottom">
+    <section class="col">
+      <h3>Traffic and attacks</h3>
+      <div class="users">
+        <div class="urow"><label for="usersR">Concurrent users</label><b id="usersV">10,000</b></div>
+        <input type="range" id="usersR" min="0" max="100" value="46" aria-label="Concurrent users">
+        <div class="uhint" id="usersH"></div>
+      </div>
+      <div class="brow">
+        <button class="btn sm" id="btnReset">Reset</button>
+        <button class="btn sm warn" id="btnKill">Kill node</button>
+      </div>
+      <div class="brow">
+        <button class="btn sm atk" data-atk="ddos" aria-pressed="false">DDoS</button>
+        <button class="btn sm atk" data-atk="sqli" aria-pressed="false">SQL injection</button>
+        <button class="btn sm atk" data-atk="brute" aria-pressed="false">Brute force</button>
+      </div>
+      <div class="astat" id="astat"></div>
+    </section>
+
+    <section class="col">
+      <h3>Live metrics <span class="hc" id="hcount"></span></h3>
+      <div class="tiles">
+        <div class="tile"><span>Served</span><b id="mOk">0</b><i>requests / s</i></div>
+        <div class="tile"><span>p95 latency</span><b id="mLat">-</b><i id="mLatS">target 300 ms</i></div>
+        <div class="tile"><span>Error rate</span><b id="mErr">0%</b><i id="mErrS">failed + timed out</i></div>
+        <div class="tile"><span>Offered load</span><b id="mOff">0</b><i id="mOffS">requests / s</i></div>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 400 44" preserveAspectRatio="none" aria-label="Throughput history">
+        <polyline id="chOk" fill="none" stroke="#34d399" stroke-width="1.6" vector-effect="non-scaling-stroke"></polyline>
+        <polyline id="chEr" fill="none" stroke="#f87171" stroke-width="1.6" vector-effect="non-scaling-stroke"></polyline>
+      </svg>
+    </section>
+
+    <section class="col">
+      <h3>Event log</h3>
+      <div class="log" id="log"><div class="muted">Nothing yet. Press Run.</div></div>
+    </section>
+  </footer>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><button class="mx" id="modalX" aria-label="Close">&times;</button><div id="modalBody"></div></div></div>
+
+<script src="catalog.js"></script>
+<script src="engine.js"></script>
+<script src="learn.js"></script>
+<script src="app.js"></script>
+<script src="features.js"></script>
+</body>
+</html>
