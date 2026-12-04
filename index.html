@@ -71,6 +71,9 @@
         <span>Drag components from the left. Drag from a node's right dot to another node to connect them. Press Run, then raise users or launch an attack.</span>
         <button class="x" id="hintX" aria-label="Dismiss">Got it</button>
       </div>
+      <button class="edge l" id="togPal" aria-label="Hide components">&#8249;</button>
+      <button class="edge r" id="togProps" aria-label="Hide details">&#8250;</button>
+      <div class="dock" id="dock" aria-live="polite"></div>
       <div class="card" id="chal" hidden></div>
       <div class="card why" id="why" hidden></div>
       <div class="toast" id="toast" role="status" hidden></div>
@@ -78,6 +81,8 @@
 
     <aside class="props" id="props" aria-label="Properties"></aside>
   </div>
+
+  <div class="footbar"><button class="ftog" id="togFoot" aria-expanded="true"><span aria-hidden="true">&#9662;</span> Controls, metrics and log</button><span class="fsum" id="fbSum"></span></div>
 
   <footer class="bottom">
     <section class="col">

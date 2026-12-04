@@ -6,7 +6,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const NW = 150, NH = 64;
   const U = window.simUtil, fmtN = window.fmtN, fam = U.fam;
-  const ICON = t => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CAT[t].icon + '</svg>';
+  const ICON = t => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CAT[t].icon + '</svg>' + '<img class="logo" src="images/' + CAT[t].img + '.png" alt="" draggable="false" onload="this.parentNode.classList.add(\'hasimg\')" onerror="this.remove()">';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const model = { nodes: [], edges: [], seq: 1 };

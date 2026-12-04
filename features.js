@@ -14,24 +14,48 @@
   modal.addEventListener('pointerdown', e => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
-  /* ---------- "Why did it fail?" card ---------- */
-  const whyEl = $('#why'), shown = new Set();
-  function showWhy(key, text) {
-    const x = L.EXPLAIN[key]; if (!x) return;
-    whyEl.innerHTML = '<div class="card-h"><b>Why did this happen?</b><button class="cx" data-close aria-label="Close">&times;</button></div>' +
-      '<div class="why-t">' + esc(x.t) + '</div>' +
-      (text ? '<p class="why-w">' + esc(text) + '</p>' : '') +
-      '<h4>Why</h4><p>' + esc(x.why) + '</p>' +
-      '<h4>How to fix it</h4><ul>' + x.fix.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
+  /* ---------- notification dock + "Why did it fail?" card ---------- */
+  const whyEl = $('#why'), shown = new Set(), dock = $('#dock');
+  let whyData = null, whyMin = false, chalMin = false, pulseWhy = false;
+  function renderWhyCard() {
+    if (!whyData || whyMin) { whyEl.hidden = true; return; }
+    const x = L.EXPLAIN[whyData.key], text = whyData.text;
+    whyEl.innerHTML = '<div class="card-h"><b>Why did this happen?</b><span><button class="cx" data-min title="Minimise" aria-label="Minimise">&ndash;</button><button class="cx" data-close title="Dismiss" aria-label="Dismiss">&times;</button></span></div>' +
+      '<div class="why-t">' + esc(x.t) + '</div>' + (text ? '<p class="why-w">' + esc(text) + '</p>' : '') +
+      '<h4>Why</h4><p>' + esc(x.why) + '</p><h4>How to fix it</h4><ul>' + x.fix.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
       '<div class="why-c"><b>Concept:</b> ' + esc(x.c) + '</div>';
-    whyEl.hidden = false; shown.add(key);
+    whyEl.hidden = false;
   }
-  whyEl.addEventListener('click', e => { if (e.target.closest('[data-close]')) whyEl.hidden = true; });
+  function renderDock() {
+    let h = '';
+    if (active && chalMin) {
+      const r = lastResult, st = r ? (r.pass ? 'ok' : 'no') : '', mark = r ? (r.pass ? '&#10003; passed' : '&#10007; ' + r.results.filter(x => !x.pass).length + ' failing') : 'in progress';
+      h += '<button class="pill ' + st + '" data-pill="chal"><i></i><span><b>Challenge</b> ' + esc(active.title) + '<small>' + mark + '</small></span></button>';
+    }
+    if (whyData && whyMin) h += '<button class="pill bad' + (pulseWhy ? ' pulse' : '') + '" data-pill="why"><i></i><span><b>Failure</b> ' + esc(L.EXPLAIN[whyData.key].t) + '<small>click to see why</small></span></button>';
+    dock.innerHTML = h;
+  }
+  function showWhy(key, text, auto) {
+    if (!L.EXPLAIN[key]) return; whyData = { key, text }; shown.add(key);
+    if (auto) { whyMin = true; pulseWhy = true; } else { whyMin = false; pulseWhy = false; }
+    renderWhyCard(); renderDock();
+  }
+  whyEl.addEventListener('click', e => {
+    if (e.target.closest('[data-close]')) { whyData = null; whyMin = false; }
+    else if (e.target.closest('[data-min]')) { whyMin = true; pulseWhy = false; }
+    else return; renderWhyCard(); renderDock();
+  });
+  dock.addEventListener('click', e => {
+    const b = e.target.closest('[data-pill]'); if (!b) return;
+    if (b.dataset.pill === 'why') { whyMin = false; pulseWhy = false; renderWhyCard(); }
+    else { chalMin = false; renderChal(); }
+    renderDock();
+  });
   setInterval(() => {
-    if (sim.t < 3) { shown.clear(); return; }
-    if (!App.isRunning() || shown.size > 0) return;
+    if (sim.t < 3) { shown.clear(); if (whyData && whyMin) { whyData = null; renderWhyCard(); renderDock(); } return; }
+    if (!App.isRunning() || (whyData && !whyMin)) return;
     const it = sim.review().find(i => i.sev === 'bad' && i.key && L.EXPLAIN[i.key] && !shown.has(i.key));
-    if (it) showWhy(it.key, it.text);
+    if (it) showWhy(it.key, it.text, true);
   }, 1000);
   window.Features = { showWhy };
 
@@ -49,23 +73,24 @@
   modalBody.addEventListener('click', e => { const b = e.target.closest('[data-start]'); if (b) { startChallenge(b.dataset.start); closeModal(); } });
   $('#btnChal').addEventListener('click', openChallenges);
   function startChallenge(id) {
-    const ch = L.CHALLENGES.find(c => c.id === id); if (!ch) return; active = ch; lastResult = null;
+    const ch = L.CHALLENGES.find(c => c.id === id); if (!ch) return; active = ch; lastResult = null; chalMin = false;
     App.loadBuilt({ name: ch.title, users: ch.users, build: App.TPL[ch.start].build }, ch.client);
-    $('#hint').hidden = true; whyEl.hidden = true; renderChal();
+    $('#hint').hidden = true; renderChal(); renderDock();
   }
   function renderChal() {
-    if (!active) { chalEl.hidden = true; return; }
+    if (!active || chalMin) { chalEl.hidden = true; renderDock(); return; }
     const ch = active, res = lastResult;
-    chalEl.innerHTML = '<div class="card-h"><b>' + esc(ch.title) + '</b><span class="lvl">' + esc(ch.level) + '</span></div><p class="cbrief">' + esc(ch.brief) + '</p>' +
+    chalEl.innerHTML = '<div class="card-h"><b>' + esc(ch.title) + ' <span class="lvl">' + esc(ch.level) + '</span></b><button class="cx" data-min title="Minimise" aria-label="Minimise">&ndash;</button></div><p class="cbrief">' + esc(ch.brief) + '</p>' +
       '<ul class="chk">' + ch.checks.map((c, i) => { const r = res && res.results[i]; return '<li class="' + (r ? (r.pass ? 'ok' : 'no') : '') + '"><i>' + (r ? (r.pass ? '&#10003;' : '&#10007;') : '&#9675;') + '</i><span>' + esc(c.label) + (r ? '<em>' + esc(r.detail) + '</em>' : '') + '</span></li>'; }).join('') + '</ul>' +
       (res ? '<div class="verdict ' + (res.pass ? 'ok' : 'no') + '">' + (res.pass ? 'Challenge passed. Estimated cost ' + L.usd(res.budget.total) + '/month.' : 'Not yet. Fix the failing requirements and run the test again.') + '</div>' : '') +
       (res && !res.pass && res.worst.length ? '<div class="cworst"><b>Biggest problem during the test</b>' + res.worst.map(w => '<div class="rv bad"><i></i><span>' + esc(w.text) + (L.EXPLAIN[w.key] ? ' <button class="lnk" data-why="' + w.key + '" data-text="' + esc(w.text) + '">Why?</button>' : '') + '</span></div>').join('') + '</div>' : '') +
       '<div class="brow"><button class="btn sm" id="chRun">Run test</button><button class="btn sm" id="chExit">Exit</button></div>';
-    chalEl.hidden = false;
+    chalEl.hidden = false; renderDock();
   }
   chalEl.addEventListener('click', e => {
     const w = e.target.closest('[data-why]'); if (w) { showWhy(w.dataset.why, w.dataset.text); return; }
-    if (e.target.id === 'chExit') { active = null; lastResult = null; renderChal(); }
+    if (e.target.closest('[data-min]')) { chalMin = true; renderChal(); }
+    else if (e.target.id === 'chExit') { active = null; lastResult = null; chalMin = false; renderChal(); renderDock(); }
     else if (e.target.id === 'chRun') {
       e.target.textContent = 'Testing...'; e.target.disabled = true;
       setTimeout(() => { try { lastResult = L.runChallenge(active, model); } catch (x) { App.toast('Test failed to run: ' + x.message); } renderChal(); }, 30);
@@ -108,4 +133,25 @@
     App.applyClientProps({ reqMin: Math.max(0.1, Math.min(120, +(r.peak / users * 60).toFixed(2))), readPct: est.read });
     App.setUsers(users); closeModal(); App.toast('Simulator set to ' + fmtN(users) + ' users and ' + fmtN(r.peak) + ' peak requests/s.');
   });
+})();
+
+/* ---------- collapsible panels and footer ---------- */
+(function () {
+  const $ = s => document.querySelector(s), app = $('.app'), App = window.SysSimApp, sim = App.sim, fmtN = window.fmtN;
+  let st = {}; try { st = JSON.parse(localStorage.getItem('syssim.layout') || '{}') || {}; } catch (e) { st = {}; }
+  function apply() {
+    app.classList.toggle('nopal', !!st.nopal); app.classList.toggle('noprops', !!st.noprops); app.classList.toggle('nofoot', !!st.nofoot);
+    $('#togPal').textContent = st.nopal ? '›' : '‹'; $('#togPal').setAttribute('aria-label', st.nopal ? 'Show components' : 'Hide components');
+    $('#togProps').textContent = st.noprops ? '‹' : '›'; $('#togProps').setAttribute('aria-label', st.noprops ? 'Show details' : 'Hide details');
+    $('#togFoot').firstElementChild.textContent = st.nofoot ? '▴' : '▾'; $('#togFoot').setAttribute('aria-expanded', String(!st.nofoot));
+    try { localStorage.setItem('syssim.layout', JSON.stringify(st)); } catch (e) { /* ignore */ }
+  }
+  $('#togPal').addEventListener('click', () => { st.nopal = !st.nopal; apply(); });
+  $('#togProps').addEventListener('click', () => { st.noprops = !st.noprops; apply(); });
+  $('#togFoot').addEventListener('click', () => { st.nofoot = !st.nofoot; apply(); });
+  apply();
+  setInterval(() => {
+    const M = sim.M, u = sim.users.toLocaleString('en-US');
+    $('#fbSum').textContent = sim.t > 0 ? 'Served ' + fmtN(M.ok) + '/s  ·  p95 ' + (M.ok > 0.5 ? (M.p95 < 1 ? Math.round(M.p95 * 1000) + ' ms' : M.p95.toFixed(1) + ' s') : '-') + '  ·  errors ' + (M.errPct * 100).toFixed(1) + '%  ·  ' + u + ' users' : u + ' users  ·  not running';
+  }, 500);
 })();

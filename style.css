@@ -196,3 +196,25 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:6px 0 0}
 .eout .er b{font:600 13px var(--mono);white-space:nowrap}
 .eout .er.ok b{color:var(--ok)}.eout .er.no b{color:var(--bad)}
 @media (max-width:760px){.est{grid-template-columns:1fr}.card{width:calc(100% - 24px);max-height:55%}.card.why{top:60px;bottom:auto}.citem{flex-direction:column;align-items:stretch}#costChip{display:none}}
+
+/* collapsible layout, notification dock, logo images */
+.edge{position:absolute;top:50%;width:18px;height:60px;margin-top:-30px;background:var(--p1);border:1px solid var(--ln2);color:var(--mu);z-index:5;padding:0;font-size:18px;line-height:1}
+.edge:hover{color:var(--ac);background:#18233a}
+.edge.l{left:0;border-left:0;border-radius:0 8px 8px 0}.edge.r{right:0;border-right:0;border-radius:8px 0 0 8px}
+.app.nopal .palette{display:none}.app.noprops .props{display:none}.app.nofoot .bottom{display:none}
+.footbar{height:30px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--p1);border-top:1px solid var(--ln);font-size:12px;color:var(--mu)}
+.ftog{background:none;border:0;color:#cbd5e1;font-size:12px;padding:4px 8px;border-radius:6px;display:flex;gap:6px;align-items:center}
+.ftog:hover{background:var(--p2);color:var(--ac)}
+.fsum{font:12px var(--mono);white-space:pre}
+.dock{position:absolute;right:12px;top:62px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:8}
+.pill{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 12px;border-radius:12px;background:var(--p1);border:1px solid var(--ln2);color:var(--tx);font-size:12.5px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:300px}
+.pill:hover{background:#18233a}
+.pill i{flex:none;width:10px;height:10px;border-radius:50%;background:#64748b}
+.pill.ok i{background:var(--ok)}.pill.no i{background:var(--bad)}.pill.bad{border-color:#7f1d1d}.pill.bad i{background:var(--bad)}
+.pill small{display:block;color:var(--mu);font-size:11.5px}
+.pill.pulse{animation:pulse 1.1s ease-in-out 4}
+@keyframes pulse{0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 4px rgba(248,113,113,.45)}}
+.logo{display:none;width:100%;height:100%;object-fit:contain}
+.hasimg{background:#f1f5f9!important;padding:3px}
+.hasimg svg{display:none}.hasimg .logo{display:block}
+@media (max-width:1100px){.edge{display:none}.fsum{display:none}.app.nopal .palette,.app.noprops .props{display:block}}

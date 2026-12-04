@@ -165,6 +165,8 @@
       def: { cap: 20000, lat: 40 }
     }
   };
+  const IMG = { client: 'users', attacker: 'attacker', dns: 'dns', cdn: 'cdn', lb: 'load-balancer', gateway: 'api-gateway', waf: 'waf', rl: 'rate-limiter', server: 'app-server', docker: 'docker', k8s: 'kubernetes', fn: 'serverless', worker: 'worker', sql: 'sql-database', nosql: 'nosql-database', replica: 'read-replica', cache: 'redis', kafka: 'kafka', queue: 'message-queue', storage: 'object-storage' };
+  for (const t in IMG) CAT[t].img = IMG[t];
   CAT.order = ['client', 'attacker', 'dns', 'cdn', 'lb', 'gateway', 'waf', 'rl', 'server', 'docker', 'k8s', 'fn', 'worker', 'sql', 'nosql', 'replica', 'cache', 'kafka', 'queue', 'storage'];
   root.CAT = CAT;
 })(typeof window !== 'undefined' ? window : globalThis);
